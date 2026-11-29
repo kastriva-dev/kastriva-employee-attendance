@@ -223,7 +223,9 @@ function logout_(token) {
 }
 
 function listEmployees_() {
-  return readObjects_(sheet_("Employees")).map(function(r) {
+  return readObjects_(sheet_("Employees")).filter(function(r) {
+    return String(r.status || "").toUpperCase() !== "DELETED";
+  }).map(function(r) {
     return { employee_id: r.employee_id, nik: r.nik, nama: r.nama, jabatan: r.jabatan, role: r.role, status: r.status, created_at: r.created_at, last_login: r.last_login };
   });
 }
@@ -485,9 +487,13 @@ function constantTimeEquals_(a, b) {
 /** Live dashboard metrics sourced directly from Employees and Attendance sheets. */
 function dashboardSummary_() {
   const today = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd");
-  const employees = readObjects_(sheet_("Employees"));
+  const employees = readObjects_(sheet_("Employees")).filter(function(r) {
+    return String(r.status || "").toUpperCase() !== "DELETED";
+  });
+  const visibleEmployeeIds = {};
+  employees.forEach(function(r) { visibleEmployeeIds[String(r.employee_id)] = true; });
   const attendance = readObjects_(sheet_("Attendance")).filter(function(r) {
-    return !r.archived_at && attendanceDateKey_(r.tanggal) === today;
+    return !r.archived_at && visibleEmployeeIds[String(r.employee_id)] && attendanceDateKey_(r.tanggal) === today;
   });
   const activeEmployees = employees.filter(function(r) {
     return String(r.status).toUpperCase() === "ACTIVE";
@@ -538,7 +544,9 @@ function dashboardMonthlySummary_(payload) {
   const nextMonthDate = new Date(Date.UTC(year, monthNumber, 1));
   const nextMonth = Utilities.formatDate(nextMonthDate, "UTC", "yyyy-MM-dd");
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const employees = readObjects_(sheet_("Employees"));
+  const employees = readObjects_(sheet_("Employees")).filter(function(r) {
+    return String(r.status || "").toUpperCase() !== "DELETED";
+  });
   const activeEmployees = employees.filter(function(r) { return String(r.status).toUpperCase() === "ACTIVE"; });
   const rows = readObjects_(sheet_("Attendance")).filter(function(r) {
     const date = attendanceDateKey_(r.tanggal);
