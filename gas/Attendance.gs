@@ -6,6 +6,16 @@ const ATTENDANCE_TIMEZONE = "Asia/Jakarta";
 const DEFAULT_OFFICE_RADIUS_METERS = 100;
 const MAX_GPS_ACCURACY_METERS = 200;
 const MAX_SELFIE_DATA_URL_CHARS = 1400000;
+const ATTENDANCE_HEADERS = ["attendance_id", "employee_id", "nik", "nama", "tanggal", "jam_masuk", "foto_masuk", "lat_masuk", "lng_masuk", "accuracy_masuk", "jam_pulang", "foto_pulang", "lat_pulang", "lng_pulang", "accuracy_pulang", "status", "created_at"];
+
+function attendanceSheet_() {
+  const sh = sheet_("Attendance");
+  ensureHeaders_(sh, ATTENDANCE_HEADERS);
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const missing = ATTENDANCE_HEADERS.filter(function(name) { return headers.indexOf(name) < 0; });
+  if (missing.length) throw new Error("Struktur sheet Attendance belum lengkap: " + missing.join(", ") + ". Minta administrator memeriksa header; data lama tidak diubah.");
+  return sh;
+}
 
 function officeSettings_() {
   const rows = readObjects_(sheet_("Settings"));
@@ -51,7 +61,7 @@ function setSetting_(key, value) {
 
 function getTodayAttendance_(user) {
   const today = Utilities.formatDate(new Date(), ATTENDANCE_TIMEZONE, "yyyy-MM-dd");
-  const rows = readObjects_(sheet_("Attendance"));
+  const rows = readObjects_(attendanceSheet_());
   const record = rows.find(function(r) {
     return String(r.employee_id) === String(user.employee_id) && attendanceDateKey_(r.tanggal) === today;
   }) || null;
@@ -65,7 +75,7 @@ function checkIn_(user, payload) {
   try {
     const location = validateOfficeLocation_(payload);
     const today = Utilities.formatDate(new Date(), ATTENDANCE_TIMEZONE, "yyyy-MM-dd");
-    const sh = sheet_("Attendance");
+    const sh = attendanceSheet_();
     const rows = readObjects_(sh);
     const existing = rows.find(function(r) {
       return String(r.employee_id) === String(user.employee_id) && attendanceDateKey_(r.tanggal) === today;
@@ -100,7 +110,7 @@ function checkOut_(user, payload) {
   try {
     const location = validateOfficeLocation_(payload);
     const today = Utilities.formatDate(new Date(), ATTENDANCE_TIMEZONE, "yyyy-MM-dd");
-    const sh = sheet_("Attendance");
+    const sh = attendanceSheet_();
     const rows = readObjects_(sh);
     const existing = rows.find(function(r) {
       return String(r.employee_id) === String(user.employee_id) && attendanceDateKey_(r.tanggal) === today;
