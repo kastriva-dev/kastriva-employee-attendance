@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
+import Link from "next/link";
 
 type User={employee_id:string;nik:string;nama:string;jabatan:string;role:string;status:string};
 type Audit={log_id:string;event:string;actor:string;actor_employee_id:string;actor_name:string;actor_role:string;target_employee_id:string;target_name:string;target_nik:string;detail:string;before_value:string;after_value:string;created_at:string|Date};
@@ -11,21 +12,21 @@ export default function LogsPage(){
  const [from,setFrom]=useState(""),[to,setTo]=useState(""),[actor,setActor]=useState(""),[event,setEvent]=useState("");
  const load=useCallback(async()=>{setBusy(true);setError("");try{const d=await api("logs.list",{from,to,actor,event,limit:200,offset:0});setRows(d.records||[]);setTotal(d.total||0);}catch(e){setError(e instanceof Error?e.message:"Gagal memuat log.");}finally{setBusy(false);}},[from,to,actor,event]);
  useEffect(()=>{api("auth.me").then(d=>{if(d.user?.role!=="admin"){window.location.href="/";return;}setUser(d.user);}).catch(()=>{window.location.href="/";});},[]);
- useEffect(()=>{if(user?.role==="admin")load();},[user,load]);
+ useEffect(()=>{if(user?.role!=="admin")return;const timer=window.setTimeout(()=>{void load();},0);return ()=>window.clearTimeout(timer);},[user,load]);
  if(!user)return <main className="auth-shell"><div className="auth-card">Memeriksa hak akses...</div></main>;
  return <main className="workspace">
   <aside className="workspace-side">
    <div className="auth-brand"><img src="/kastriva-employee-attendance-mark.svg" alt="Kastriva"/><span><strong>KASTRIVA</strong><small>SISTEM KEPEGAWAIAN</small></span></div>
    <div className="side-caption">RUANG KERJA</div>
-   <a className="side-link" href="/"><span className="nav-icon">▦</span><span className="nav-label">Dashboard</span></a>
-   <a className="side-link" href="/attendance"><span className="nav-icon">⌖</span><span className="nav-label">Absensi GPS</span></a>
-   <a className="side-link" href="/attendance/history"><span className="nav-icon">▤</span><span className="nav-label">Riwayat</span></a>
-   <a className="side-link" href="/leave"><span className="nav-icon">▣</span><span className="nav-label">Izin & Cuti</span></a>
-   <a className="side-link active" aria-current="page" href="/logs"><span className="nav-icon">◷</span><span className="nav-label">Log Aktivitas</span></a>
+   <Link className="side-link" href="/"><span className="nav-icon">▦</span><span className="nav-label">Dashboard</span></Link>
+   <Link className="side-link" href="/attendance"><span className="nav-icon">⌖</span><span className="nav-label">Absensi GPS</span></Link>
+   <Link className="side-link" href="/attendance/history"><span className="nav-icon">▤</span><span className="nav-label">Riwayat</span></Link>
+   <Link className="side-link" href="/leave"><span className="nav-icon">▣</span><span className="nav-label">Izin & Cuti</span></Link>
+   <Link className="side-link active" aria-current="page" href="/logs"><span className="nav-icon">◷</span><span className="nav-label">Log Aktivitas</span></Link>
    <div className="side-user"><i>{user.nama.slice(0,1).toUpperCase()}</i><span><b>{user.nama}</b><small>Administrator</small></span></div>
   </aside>
   <section className="workspace-main">
-   <header className="workspace-header"><div><small>ADMINISTRATOR / AUDIT TRAIL</small><h1>Log Aktivitas</h1></div><a className="logout" href="/">Kembali ↗</a></header>
+   <header className="workspace-header"><div><small>ADMINISTRATOR / AUDIT TRAIL</small><h1>Log Aktivitas</h1></div><Link className="logout" href="/">Kembali ↗</Link></header>
    <div className="workspace-content">
     <section className="employee-section">
      <div className="section-heading"><div><small>REKAM JEJAK SISTEM</small><h2>Riwayat tindakan pengguna</h2><p>Catatan aktivitas dan keputusan administrator yang tersimpan di server.</p></div></div>

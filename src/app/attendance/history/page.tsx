@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
+import Link from "next/link";
 import * as XLSX from "xlsx-js-style";
 
 type User={employee_id:string;nik:string;nama:string;jabatan:string;role:string;status:string};
@@ -21,7 +22,7 @@ function PhotoCell({record,phase,onPreview}:{record:RecordItem;phase:"masuk"|"pu
   useEffect(()=>{
     const node=document.getElementById("photo-cell-"+record.attendance_id+"-"+phase);
     if(!node)return;
-    if(!("IntersectionObserver" in window)){setVisible(true);return;}
+    if(!("IntersectionObserver" in window)){const timer=globalThis.setTimeout(()=>setVisible(true),0);return ()=>window.clearTimeout(timer);}
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}
     },{rootMargin:"160px"});
@@ -31,12 +32,12 @@ function PhotoCell({record,phase,onPreview}:{record:RecordItem;phase:"masuk"|"pu
   useEffect(()=>{
     if(!visible||!record.attendance_id)return;
     let active=true;
-    setLoading(true);
+    const timer=window.setTimeout(()=>{if(active)setLoading(true);},0);
     api("attendance.photo",{attendance_id:record.attendance_id,phase})
       .then(result=>{if(active)setData({dataUrl:result.dataUrl,nama:result.nama,nik:result.nik,tanggal:result.tanggal,phase:result.phase,capturedAt:result.capturedAt});})
       .catch(e=>{if(active)setError(e instanceof Error?e.message:"Foto tidak tersedia.");})
       .finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;};
+    return ()=>{active=false;window.clearTimeout(timer);};
   },[visible,record.attendance_id,phase]);
   const recordedTime=phase==="masuk"?record.jam_masuk:record.jam_pulang;
   if(!recordedTime)return <span style={{color:"#94a3b8"}}>—</span>;
@@ -177,7 +178,7 @@ export default function AttendanceHistoryPage(){
     finally{setExporting(false);}
   }
   const isAdmin=user?.role==="admin";
-  useEffect(()=>{setPhotoZoom(1);setTimestampCopied(false);},[photo?.dataUrl]);
+  const openPhoto=(value:PhotoPreview)=>{setPhotoZoom(1);setTimestampCopied(false);setPhoto(value);};
   const copyPhotoTimestamp=async()=>{
     if(!photo?.capturedAt)return;
     const value=dateTimeLabel(photo.capturedAt)+" WIB";
@@ -190,14 +191,14 @@ export default function AttendanceHistoryPage(){
     <aside className="workspace-side">
       <div className="auth-brand"><img src="/kastriva-employee-attendance-mark.svg" alt="Kastriva"/><span><strong>KASTRIVA</strong><small>EMPLOYEE SYSTEM</small></span></div>
       <div className="side-caption">WORKSPACE</div>
-      <a className="side-link" href="/"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span className="nav-label">Dashboard</span></a>
-      <a className="side-link" href="/attendance"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/><path d="m16.5 5.5 1.5-1.5"/></svg></span><span className="nav-label">Absensi GPS</span></a>
-      <a className="side-link active" aria-current="page" href="/attendance/history"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg></span><span className="nav-label">Riwayat</span></a>
-      <a className="side-link" href="/leave"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 2.5 2.5L16 14"/></svg></span><span className="nav-label">Izin & Cuti</span></a>
+      <Link className="side-link" href="/"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span className="nav-label">Dashboard</span></Link>
+      <Link className="side-link" href="/attendance"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/><path d="m16.5 5.5 1.5-1.5"/></svg></span><span className="nav-label">Absensi GPS</span></Link>
+      <Link className="side-link active" aria-current="page" href="/attendance/history"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg></span><span className="nav-label">Riwayat</span></Link>
+      <Link className="side-link" href="/leave"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 2.5 2.5L16 14"/></svg></span><span className="nav-label">Izin & Cuti</span></Link>
       <div className="side-user"><i>{user.nama.slice(0,1).toUpperCase()}</i><span><b>{user.nama}</b><small>{isAdmin?"Administrator":"Karyawan"}</small></span></div>
     </aside>
     <section className="workspace-main">
-      <header className="workspace-header"><div><small>WORKSPACE / ATTENDANCE / HISTORY</small><h1>Riwayat Absensi</h1></div><a className="logout" href="/">Kembali ↗</a></header>
+      <header className="workspace-header"><div><small>WORKSPACE / ATTENDANCE / HISTORY</small><h1>Riwayat Absensi</h1></div><Link className="logout" href="/">Kembali ↗</Link></header>
       <div className="workspace-content">
         <section className="employee-section">
           <div className="section-heading"><div><small>DATA TERSIMPAN · GOOGLE SHEETS</small><h2>{isAdmin?"Riwayat seluruh karyawan":"Riwayat kehadiran saya"}</h2><p>{total} catatan ditemukan</p></div><button className="refresh" onClick={()=>load(0)} disabled={busy}>Muat ulang ↻</button></div>
@@ -210,7 +211,7 @@ export default function AttendanceHistoryPage(){
           <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"14px 0"}}><button type="button" className="refresh" onClick={exportExcel} disabled={exporting}>{exporting?"Menyiapkan...":"Unduh Excel (.xlsx) ↓"}</button>{isAdmin&&<button type="button" className="refresh" onClick={archivePeriod} disabled={archiveBusy} style={{borderColor:"#fecaca",color:"#b91c1c"}}>{archiveBusy?"Memproses...":"Arsipkan periode"}</button>}</div>{exportMessage&&<p className="attendance-muted">{exportMessage}</p>}{archiveMessage&&<p className="attendance-muted" role="status">{archiveMessage}</p>}
           {error&&<p className="auth-error">{error}</p>}
           <div className="live-table-wrap"><table className="live-table"><thead><tr>{isAdmin&&<th>Karyawan</th>}<th>Tanggal</th><th>NIK</th>{!isAdmin&&<><th>Jam masuk</th><th>Jam pulang</th></>}<th>Status</th>{isAdmin&&<><th>Foto masuk · waktu</th><th>Foto pulang · waktu</th></>}</tr></thead><tbody>
-            {records.map(r=><tr key={r.attendance_id}>{isAdmin&&<td>{r.nama}</td>}<td>{r.tanggal}</td><td>{r.nik}</td>{!isAdmin&&<><td>{timeLabel(r.jam_masuk)}</td><td>{timeLabel(r.jam_pulang)}</td></>}<td>{r.status||"—"}</td>{isAdmin&&<><td><PhotoCell record={r} phase="masuk" onPreview={setPhoto}/></td><td><PhotoCell record={r} phase="pulang" onPreview={setPhoto}/></td></>}</tr>)}
+            {records.map(r=><tr key={r.attendance_id}>{isAdmin&&<td>{r.nama}</td>}<td>{r.tanggal}</td><td>{r.nik}</td>{!isAdmin&&<><td>{timeLabel(r.jam_masuk)}</td><td>{timeLabel(r.jam_pulang)}</td></>}<td>{r.status||"—"}</td>{isAdmin&&<><td><PhotoCell record={r} phase="masuk" onPreview={openPhoto}/></td><td><PhotoCell record={r} phase="pulang" onPreview={openPhoto}/></td></>}</tr>)}
             {!busy&&!records.length&&<tr><td colSpan={isAdmin?6:5}>Belum ada catatan pada rentang tanggal ini.</td></tr>}
             {busy&&!records.length&&<tr><td colSpan={isAdmin?6:5}>Memuat data dari Google Sheets...</td></tr>}
           </tbody></table></div>

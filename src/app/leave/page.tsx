@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
+import Link from "next/link";
 
 type User={employee_id:string;nik:string;nama:string;jabatan:string;role:string;status:string};
 type Leave={request_id:string;employee_id:string;nik:string;nama:string;jenis:string;tanggal_mulai:string;tanggal_selesai:string;alasan:string;status:string;catatan_admin:string;created_at:string|Date;reviewed_at:string|Date;reviewed_by:string};
@@ -40,7 +41,7 @@ export default function LeavePage(){
   finally{setBusy(false);}
  },[from,to,status]);
  useEffect(()=>{api("auth.me").then(async d=>{setUser(d.user);}).catch(()=>{window.location.href="/";});},[]);
- useEffect(()=>{if(user)load();},[user,load]);
+ useEffect(()=>{if(!user)return;const timer=window.setTimeout(()=>{void load();},0);return ()=>window.clearTimeout(timer);},[user,load]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{await api("leaves.create",{jenis,tanggal_mulai:start,tanggal_selesai:end,alasan});setStart("");setEnd("");setAlasan("");await load();setNotice("Pengajuan berhasil dikirim dan menunggu persetujuan administrator.");}
@@ -58,11 +59,11 @@ export default function LeavePage(){
   <aside className="workspace-side">
    <div className="auth-brand"><img src="/kastriva-employee-attendance-mark.svg" alt="Kastriva"/><span><strong>KASTRIVA</strong><small>SISTEM KEPEGAWAIAN</small></span></div>
    <div className="side-caption">RUANG KERJA</div>
-   <a className="side-link" href="/"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span className="nav-label">Dashboard</span></a><a className="side-link" href="/attendance"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/><path d="m16.5 5.5 1.5-1.5"/></svg></span><span className="nav-label">Absensi GPS</span></a><a className="side-link" href="/attendance/history"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg></span><span className="nav-label">Riwayat</span></a><a className="side-link active" aria-current="page" href="/leave"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 2.5 2.5L16 14"/></svg></span><span className="nav-label">Izin & Cuti</span></a>
+   <Link className="side-link" href="/"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span className="nav-label">Dashboard</span></Link><Link className="side-link" href="/attendance"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/><path d="m16.5 5.5 1.5-1.5"/></svg></span><span className="nav-label">Absensi GPS</span></Link><Link className="side-link" href="/attendance/history"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg></span><span className="nav-label">Riwayat</span></Link><Link className="side-link active" aria-current="page" href="/leave"><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 2.5 2.5L16 14"/></svg></span><span className="nav-label">Izin & Cuti</span></Link>
    <div className="side-user"><i>{user.nama.slice(0,1).toUpperCase()}</i><span><b>{user.nama}</b><small>{admin?"Administrator":"Karyawan"}</small></span></div>
   </aside>
   <section className="workspace-main">
-   <header className="workspace-header"><div><small>RUANG KERJA / PENGAJUAN</small><h1>Izin & Cuti</h1></div><a className="logout" href="/">Kembali ↗</a></header>
+   <header className="workspace-header"><div><small>RUANG KERJA / PENGAJUAN</small><h1>Izin & Cuti</h1></div><Link className="logout" href="/">Kembali ↗</Link></header>
    <div className="workspace-content">
     <section className="employee-section">
      <div className="section-heading"><div><small>{admin?"PENGELOLAAN PENGAJUAN":"PENGAJUAN KARYAWAN"}</small><h2>{admin?"Pengajuan seluruh karyawan":"Ajukan izin atau cuti"}</h2><p>{admin?"Tinjau dan putuskan permohonan yang masuk.":"Pengajuan tersimpan di sistem dan menunggu keputusan administrator."}</p></div></div>

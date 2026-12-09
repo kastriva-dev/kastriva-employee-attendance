@@ -33,12 +33,20 @@ export async function POST(request: NextRequest) {
       cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(20000)
     });
     const raw = await upstream.text();
-    let data: Record<string,any>;
-    try { data = JSON.parse(raw); } catch { return NextResponse.json({ok:false,error:"Respons GAS bukan JSON valid."},{status:502}); }
+    let data: Record<string,unknown>;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid JSON object");
+      data = parsed as Record<string,unknown>;
+    } catch { return NextResponse.json({ok:false,error:"Respons GAS bukan JSON valid."},{status:502}); }
     if (!upstream.ok) return NextResponse.json({ok:false,error:"GAS gagal memproses permintaan."},{status:502});
+    if (data.ok === false && data.error === "Unknown action" && action === "attendance.list") {
+      return NextResponse.json({ok:false,error:"Backend GAS belum diperbarui untuk membaca riwayat. Publikasikan versi terbaru Google Apps Script, lalu coba muat ulang."},{status:503});
+    }
 
-    const sessionToken = action === "auth.login" && data.ok ? data.data?.sessionToken : undefined;
-    if (sessionToken) delete data.data.sessionToken;
+    const responseData = data.data && typeof data.data === "object" && !Array.isArray(data.data) ? data.data as Record<string,unknown> : undefined;
+    const sessionToken = action === "auth.login" && data.ok === true && typeof responseData?.sessionToken === "string" ? responseData.sessionToken : undefined;
+    if (sessionToken && responseData) delete responseData.sessionToken;
     const response = NextResponse.json(data,{status:data.ok === false ? 400 : 200});
     response.headers.set("Cache-Control","no-store");
     if (sessionToken) response.cookies.set(SESSION_COOKIE,String(sessionToken),{
